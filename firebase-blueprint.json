@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Privacy-minimized learner profile stored privately per authenticated user (no passwords, home addresses, phone numbers, or birthdates).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name (2..40 chars)"
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Selected AppLanguage code (2..8 chars, e.g. en, hi, or)"
+        },
+        "learningLevel": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"],
+          "description": "Preferred learning difficulty level"
+        },
+        "audienceGroup": {
+          "type": "string",
+          "enum": [
+            "all_ages",
+            "children",
+            "teenagers",
+            "college_students",
+            "adults",
+            "working_professionals",
+            "senior_citizens"
+          ],
+          "description": "Age-appropriate learner stage"
+        },
+        "favouriteSubjects": {
+          "type": "array",
+          "description": "Up to 16 selected subject IDs"
+        },
+        "parentalConsentConfirmed": {
+          "type": "boolean",
+          "description": "Parent or guardian consent confirmation when child stage is active"
+        },
+        "largeTextEnabled": {
+          "type": "boolean",
+          "description": "Accessibility large text preference"
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "Preferred appearance theme"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "learningLevel",
+        "audienceGroup",
+        "favouriteSubjects",
+        "parentalConsentConfirmed",
+        "largeTextEnabled",
+        "themeMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserLessonProgress": {
+      "title": "UserLessonProgress",
+      "description": "Synced completion, bookmark, and quiz score record for a single lesson.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Subject category identifier (1..64 chars)"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether lesson is completed"
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Whether lesson is bookmarked"
+        },
+        "bestQuizScore": {
+          "type": "integer",
+          "description": "Highest quiz score achieved (0..20)"
+        },
+        "quizTotalQuestions": {
+          "type": "integer",
+          "description": "Number of questions in the lesson quiz (0..20)"
+        },
+        "lastOpenedAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when lesson was last opened"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "subjectId",
+        "completed",
+        "bookmarked",
+        "bestQuizScore",
+        "quizTotalQuestions",
+        "lastOpenedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCourseEnrollment": {
+      "title": "UserCourseEnrollment",
+      "description": "Academy course enrollment record for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "enrolledAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when enrolled"
+        },
+        "lastAccessedAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when course was last accessed"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "enrolledAtMs", "lastAccessedAtMs", "createdAt", "updatedAt"]
+    },
+    "UserDailyActivity": {
+      "title": "UserDailyActivity",
+      "description": "Daily learning activity totals keyed by yyyy-MM-dd.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "lessonsCompleted": {
+          "type": "integer",
+          "description": "Lessons completed on that day"
+        },
+        "quizzesCompleted": {
+          "type": "integer",
+          "description": "Quizzes completed on that day"
+        },
+        "challengesCompleted": {
+          "type": "integer",
+          "description": "Daily challenges completed on that day"
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP earned on that day"
+        },
+        "minutesStudied": {
+          "type": "integer",
+          "description": "Minutes studied on that day"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "lessonsCompleted",
+        "quizzesCompleted",
+        "challengesCompleted",
+        "xpEarned",
+        "minutesStudied",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCertificate": {
+      "title": "UserCertificate",
+      "description": "App-generated non-accredited Academy completion certificate metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "certificateCode": {
+          "type": "string",
+          "description": "Unique record code (3..40 chars)"
+        },
+        "learnerName": {
+          "type": "string",
+          "description": "Name printed on certificate (1..60 chars)"
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Course title printed on certificate (1..120 chars)"
+        },
+        "averageScorePercent": {
+          "type": "integer",
+          "description": "Quiz average percentage (0..100)"
+        },
+        "issuedAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when certificate was issued"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "certificateCode",
+        "learnerName",
+        "courseTitle",
+        "averageScorePercent",
+        "issuedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private learner profile & study preferences scoped to authenticated user"
+    },
+    "/users/{userId}/lesson_progress/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/UserLessonProgress"
+      },
+      "description": "User-scoped lesson completion, bookmarks, and quiz scores"
+    },
+    "/users/{userId}/course_enrollments/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/UserCourseEnrollment"
+      },
+      "description": "User-scoped Academy course enrollments"
+    },
+    "/users/{userId}/daily_activity/{dateKey}": {
+      "schema": {
+        "$ref": "#/entities/UserDailyActivity"
+      },
+      "description": "User-scoped daily study logs and XP counts"
+    },
+    "/users/{userId}/certificates/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/UserCertificate"
+      },
+      "description": "User-scoped completion certificate records"
+    }
+  }
+}

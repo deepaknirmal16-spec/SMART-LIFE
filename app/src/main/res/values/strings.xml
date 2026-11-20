@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Smart Life</string>
+    <string name="app_tagline">Learn Everything • Free Forever</string>
+    <string name="cd_smart_life_logo">Smart Life emblem</string>
+    <string name="cd_hero_banner">Smart Life global learning illustration</string>
+    <string name="cd_daily_challenge">Daily learning challenge illustration</string>
+    <string name="cd_ai_teacher_emblem">AI Teacher emblem</string>
+    <string name="cd_language_selector">Select preferred language</string>
+    <string name="cd_theme_toggle">Toggle light and dark theme</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_bookmark_lesson">Toggle lesson bookmark</string>
+    <string name="cd_academy_seal">Smart Life Learning Academy seal</string>
+    <string name="cd_voice_mic">Ask AI Teacher by voice</string>
+    <string name="cd_voice_stop">Stop listening or speaking</string>
+    <string name="cd_speak_answer">Read answer aloud</string>
+    <string name="cd_stop_speaking">Stop reading answer aloud</string>
+    <string name="cd_auto_speak_toggle">Toggle automatic voice reading of AI answers</string>
+</resources>

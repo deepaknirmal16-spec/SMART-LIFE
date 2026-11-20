@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && userId.size() >= 1 && userId.size() <= 128;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40 &&
+             data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 8 &&
+             data.learningLevel is string && data.learningLevel in ['beginner', 'intermediate', 'advanced'] &&
+             data.audienceGroup is string && data.audienceGroup in [
+               'all_ages', 'children', 'teenagers', 'college_students', 'adults', 'working_professionals', 'senior_citizens'
+             ] &&
+             data.favouriteSubjects is list && data.favouriteSubjects.size() <= 16 &&
+             (data.favouriteSubjects.size() == 0 || data.favouriteSubjects[0] is string) &&
+             data.parentalConsentConfirmed is bool &&
+             (data.audienceGroup != 'children' || data.parentalConsentConfirmed == true) &&
+             data.largeTextEnabled is bool &&
+             data.themeMode is string && data.themeMode in ['system', 'light', 'dark'];
+    }
+
+    function isValidLessonProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 64 &&
+             data.completed is bool &&
+             data.bookmarked is bool &&
+             data.bestQuizScore is int && data.bestQuizScore >= 0 && data.bestQuizScore <= 20 &&
+             data.quizTotalQuestions is int && data.quizTotalQuestions >= 0 && data.quizTotalQuestions <= 20 &&
+             data.lastOpenedAtMs is int && data.lastOpenedAtMs >= 0;
+    }
+
+    function isValidCourseEnrollment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.enrolledAtMs is int && data.enrolledAtMs >= 0 &&
+             data.lastAccessedAtMs is int && data.lastAccessedAtMs >= 0;
+    }
+
+    function isValidDailyActivity(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 1000 &&
+             data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 1000 &&
+             data.challengesCompleted is int && data.challengesCompleted >= 0 && data.challengesCompleted <= 100 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000000 &&
+             data.minutesStudied is int && data.minutesStudied >= 0 && data.minutesStudied <= 10000;
+    }
+
+    function isValidCertificate(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.certificateCode is string && data.certificateCode.size() >= 3 && data.certificateCode.size() <= 40 &&
+             data.learnerName is string && data.learnerName.size() >= 1 && data.learnerName.size() <= 60 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             data.averageScorePercent is int && data.averageScorePercent >= 0 && data.averageScorePercent <= 100 &&
+             data.issuedAtMs is int && data.issuedAtMs >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredLanguage', 'learningLevel',
+                         'audienceGroup', 'favouriteSubjects', 'parentalConsentConfirmed',
+                         'largeTextEnabled', 'themeMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'preferredLanguage', 'learningLevel',
+                         'audienceGroup', 'favouriteSubjects', 'parentalConsentConfirmed',
+                         'largeTextEnabled', 'themeMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'preferredLanguage', 'learningLevel', 'audienceGroup',
+                         'favouriteSubjects', 'parentalConsentConfirmed', 'largeTextEnabled',
+                         'themeMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/lesson_progress/{lessonId} {
+      allow get: if isOwner(userId) && isValidId(lessonId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(lessonId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'subjectId', 'completed', 'bookmarked',
+                         'bestQuizScore', 'quizTotalQuestions', 'lastOpenedAtMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'subjectId', 'completed', 'bookmarked',
+                         'bestQuizScore', 'quizTotalQuestions', 'lastOpenedAtMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidLessonProgress(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(lessonId) &&
+                       isValidLessonProgress(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'subjectId', 'completed', 'bookmarked', 'bestQuizScore',
+                         'quizTotalQuestions', 'lastOpenedAtMs', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(lessonId);
+    }
+
+    match /users/{userId}/course_enrollments/{courseId} {
+      allow get: if isOwner(userId) && isValidId(courseId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(courseId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'enrolledAtMs', 'lastAccessedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'enrolledAtMs', 'lastAccessedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCourseEnrollment(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(courseId) &&
+                       isValidCourseEnrollment(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'enrolledAtMs', 'lastAccessedAtMs', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(courseId);
+    }
+
+    match /users/{userId}/daily_activity/{dateKey} {
+      allow get: if isOwner(userId) && isValidId(dateKey);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       incoming().keys().hasAll([
+                         'userId', 'lessonsCompleted', 'quizzesCompleted', 'challengesCompleted',
+                         'xpEarned', 'minutesStudied', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'lessonsCompleted', 'quizzesCompleted', 'challengesCompleted',
+                         'xpEarned', 'minutesStudied', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDailyActivity(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       isValidDailyActivity(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'lessonsCompleted', 'quizzesCompleted', 'challengesCompleted',
+                         'xpEarned', 'minutesStudied', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(dateKey);
+    }
+
+    match /users/{userId}/certificates/{courseId} {
+      allow get: if isOwner(userId) && isValidId(courseId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(courseId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'certificateCode', 'learnerName', 'courseTitle',
+                         'averageScorePercent', 'issuedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'certificateCode', 'learnerName', 'courseTitle',
+                         'averageScorePercent', 'issuedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCertificate(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(courseId) &&
+                       isValidCertificate(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'learnerName', 'averageScorePercent', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(courseId);
+    }
+  }
+}
