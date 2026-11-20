@@ -1,5 +1,5 @@
 
-name: SMART LIFE Android APK Build
+me: SMART LIFE Android APK Build
 
 on:
   push:
