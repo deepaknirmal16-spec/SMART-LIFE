@@ -30,13 +30,14 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Restore existing debug keystore
-        run: |
-          test -s debug.keystore.base64
-          base64 --decode debug.keystore.base64 > debug.keystore
-          test -s debug.keystore
-          echo "Existing signing key restored successfully."
-
+       - name: Restore original debug keystore
+         env:
+    KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+  run: |
+    test -n "$KEYSTORE_BASE64"
+    printf '%s' "$KEYSTORE_BASE64" | base64 --decode > debug.keystore
+    test -s debug.keystore
+    echo "Original signing key restored successfully."
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
 
