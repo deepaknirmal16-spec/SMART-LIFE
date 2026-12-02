@@ -1,5 +1,6 @@
 
 
+
 name: Build SMART LIFE APK
 
 on:
@@ -34,16 +35,48 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          set -euo pipefail
+
           test -n "$KEYSTORE_BASE64"
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > debug.keystore
-          echo "Original signing key restored successfully."
+
+          printf '%s' "$KEYSTORE_BASE64" \
+            | tr -d '[:space:]' \
+            | base64 --decode > debug.keystore
+
+          test -s debug.keystore
+          chmod 600 debug.keystore
+
+          echo "Original signing key restored."
+
+      - name: Verify original signing certificate
+        run: |
+          set -euo pipefail
+
+          ACTUAL_SHA1=$(keytool -list -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            | awk -F': ' '/SHA1:/{print $2; exit}')
+
+          EXPECTED_SHA1="1E:91:B0:28:AD:78:5B:59:83:01:80:60:19:07:90:97:81:05:0B:EA"
+
+          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "ERROR: Signing certificate does not match original."
+            exit 1
+          fi
+
+          echo "Original signing certificate verified."
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
 
       - name: Verify APK signature
         run: |
-          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify \
+            --print-certs \
+            app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
