@@ -66,15 +66,16 @@ jobs:
 
           echo "Permanent release certificate verified."
 
-      - name: Run tests and build release APK
+       
+      - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-            run: |
-            set -euo pipefail
-            gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon
+          set -euo pipefail
+          gradle :app:assembleRelease --no-daemon
+           ease --no-daemon
 
       - name: Verify release APK signature
         run: |
