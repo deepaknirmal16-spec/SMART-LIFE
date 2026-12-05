@@ -27,7 +27,8 @@ jobs:
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-         gradle-version: '9.3.1'
+          gradle-version: '9.3.1'
+
       - name: Restore permanent release keystore
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
@@ -35,11 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$UPLOAD_KEYSTORE_BASE64"
-
-          printf '%s' "$UPLOAD_KEYSTORE_BASE64" \
-            | tr -d '[:space:]' \
-            | base64 --decode > "$KEYSTORE_PATH"
-
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
           echo "Release keystore restored."
@@ -50,23 +47,14 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
-
-          ACTUAL_SHA1=$(keytool -list -v \
-            -keystore "$KEYSTORE_PATH" \
-            -storepass "$STORE_PASSWORD" \
-            -alias upload \
-            | awk -F': ' '/SHA1:/{print $2; exit}')
-
+          ACTUAL_SHA1=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload | awk -F': ' '/SHA1:/{print $2; exit}')
           EXPECTED_SHA1="92:C4:00:31:D5:54:66:72:A4:7D:92:66:E8:0C:3A:33:9D:FE:66:AB"
-
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
             echo "ERROR: Release certificate does not match."
             exit 1
           fi
-
           echo "Permanent release certificate verified."
 
-       
       - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
@@ -75,35 +63,21 @@ jobs:
         run: |
           set -euo pipefail
           gradle :app:assembleRelease --no-daemon
-           ease --no-daemon
 
       - name: Verify release APK signature
         run: |
           set -euo pipefail
-
-          APK=$(find app/build/outputs/apk/release \
-            -maxdepth 1 -name '*.apk' -print -quit)
-
+          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$APK"
-
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
-            -type f -name apksigner | sort -V | tail -n 1)
-
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -n "$APKSIGNER"
-
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-
-          ACTUAL_SHA1=$("$APKSIGNER" verify --print-certs "$APK" \
-            | awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' \
-            | tr -d ':')
-
+          ACTUAL_SHA1=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' | tr -d ':')
           EXPECTED_SHA1="92C40031D5546672A47D9266E80C3A339DFE66AB"
-
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
             echo "ERROR: APK signature does not match release key."
             exit 1
           fi
-
           echo "Release APK signature verified."
 
       - name: Remove temporary keystore
