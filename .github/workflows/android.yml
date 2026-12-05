@@ -41,19 +41,31 @@ jobs:
           chmod 600 "$KEYSTORE_PATH"
           echo "Release keystore restored."
 
+      
       - name: Verify release certificate
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
-          ACTUAL_SHA1=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload | awk -F': ' '/certificate SHA-1 digest:/{print toupper($3); exit}' exit}')
+
+          ACTUAL_SHA1=$(keytool -list -v \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$STORE_PASSWORD" \
+            -alias upload \
+            | sed -n "/SHA1:/s/.*SHA1: //p" \
+            | head -n 1 \
+            | tr -d '\r')
+
           EXPECTED_SHA1="92:C4:00:31:D5:54:66:72:A4:7D:92:66:E8:0C:3A:33:9D:FE:66:AB"
+
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
             echo "ERROR: Release certificate does not match."
             exit 1
           fi
+
           echo "Permanent release certificate verified."
+
 
       - name: Build release APK
         env:
