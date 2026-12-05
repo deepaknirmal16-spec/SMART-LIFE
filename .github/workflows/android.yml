@@ -1,7 +1,5 @@
 
-
-
-name: Build SMART LIFE APK
+name: Build SMART LIFE Release APK
 
 on:
   workflow_dispatch:
@@ -26,61 +24,93 @@ jobs:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
 
-      - name: Install Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
 
-      - name: Restore original debug keystore
+      - name: Restore permanent release keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
         run: |
           set -euo pipefail
+          test -n "$UPLOAD_KEYSTORE_BASE64"
 
-          test -n "$KEYSTORE_BASE64"
-
-          printf '%s' "$KEYSTORE_BASE64" \
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" \
             | tr -d '[:space:]' \
-            | base64 --decode > debug.keystore
+            | base64 --decode > "$KEYSTORE_PATH"
 
-          test -s debug.keystore
-          chmod 600 debug.keystore
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "Release keystore restored."
 
-          echo "Original signing key restored."
-
-      - name: Verify original signing certificate
+      - name: Verify release certificate
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
 
           ACTUAL_SHA1=$(keytool -list -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$STORE_PASSWORD" \
+            -alias upload \
             | awk -F': ' '/SHA1:/{print $2; exit}')
 
-          EXPECTED_SHA1="1E:91:B0:28:AD:78:5B:59:83:01:80:60:19:07:90:97:81:05:0B:EA"
+          EXPECTED_SHA1="92:C4:00:31:D5:54:66:72:A4:7D:92:66:E8:0C:3A:33:9D:FE:66:AB"
 
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
-            echo "ERROR: Signing certificate does not match original."
+            echo "ERROR: Release certificate does not match."
             exit 1
           fi
 
-          echo "Original signing certificate verified."
+          echo "Permanent release certificate verified."
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
+      - name: Run tests and build release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon
 
-      - name: Verify APK signature
+      - name: Verify release APK signature
         run: |
           set -euo pipefail
 
-          $ANDROID_HOME/build-tools/36.0.0/apksigner verify \
-            --print-certs \
-            app/build/outputs/apk/debug/app-debug.apk
+          APK=$(find app/build/outputs/apk/release \
+            -maxdepth 1 -name '*.apk' -print -quit)
 
-      - name: Upload APK
+          test -n "$APK"
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
+            -type f -name apksigner | sort -V | tail -n 1)
+
+          test -n "$APKSIGNER"
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+          ACTUAL_SHA1=$("$APKSIGNER" verify --print-certs "$APK" \
+            | awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' \
+            | tr -d ':')
+
+          EXPECTED_SHA1="92C40031D5546672A47D9266E80C3A339DFE66AB"
+
+          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "ERROR: APK signature does not match release key."
+            exit 1
+          fi
+
+          echo "Release APK signature verified."
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/my-upload-key.jks"
+
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: SMART-LIFE-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: SMART-LIFE-RELEASE-APK
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
