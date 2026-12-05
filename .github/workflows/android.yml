@@ -24,9 +24,10 @@ jobs:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
 
-      - name: Set up Gradle
+      - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
-
+        with:
+         gradle-version: '9.3.1'
       - name: Restore permanent release keystore
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
@@ -71,9 +72,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon
+            run: |
+            set -euo pipefail
+            gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon
 
       - name: Verify release APK signature
         run: |
