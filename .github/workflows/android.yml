@@ -47,7 +47,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
-          ACTUAL_SHA1=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload | awk -F': ' '/SHA1:/{print $2; exit}')
+          ACTUAL_SHA1=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload | awk -F': ' '/certificate SHA-1 digest:/{print toupper($3); exit}' exit}')
           EXPECTED_SHA1="92:C4:00:31:D5:54:66:72:A4:7D:92:66:E8:0C:3A:33:9D:FE:66:AB"
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
             echo "ERROR: Release certificate does not match."
