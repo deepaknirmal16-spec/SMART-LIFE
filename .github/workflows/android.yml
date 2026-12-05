@@ -76,21 +76,28 @@ jobs:
           set -euo pipefail
           gradle :app:assembleRelease --no-daemon
 
+      
       - name: Verify release APK signature
         run: |
           set -euo pipefail
+
           APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$APK"
+
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-          ACTUAL_SHA1=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' | tr -d ':')
-          EXPECTED_SHA1="92C40031D5546672A47D9266E80C3A339DFE66AB"
-          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
+
+          EXPECTED_SHA1="92c40031d5546672a47d9266e80c3a339dfe66ab"
+
+          if ! grep -Fqi "certificate SHA-1 digest: $EXPECTED_SHA1" "$RUNNER_TEMP/apk-signature.txt"; then
             echo "ERROR: APK signature does not match release key."
             exit 1
           fi
+
           echo "Release APK signature verified."
+
 
       - name: Remove temporary keystore
         if: always()
