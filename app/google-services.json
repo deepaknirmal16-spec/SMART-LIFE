@@ -1,4 +1,4 @@
-{
+{ 
   "project_info": {
     "project_number": "1039471950071",
     "project_id": "gen-lang-client-0491789619",
@@ -13,6 +13,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "1039471950071-cd5m6jlavrotltgk2sdkihgsgdsoo7no.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.inkwell.vrmkqp",
+            "certificate_hash": "92c40031d5546672a47d9266e80c3a339dfe66ab"
+          }
+        },
         {
           "client_id": "1039471950071-q9s09eokjh5qspg3akikmk82agl5udkm.apps.googleusercontent.com",
           "client_type": 1,
