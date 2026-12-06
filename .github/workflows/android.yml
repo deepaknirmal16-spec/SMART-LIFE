@@ -24,7 +24,7 @@ jobs:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
 
-      - name: Set up Gradle
+      - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
@@ -74,8 +74,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+          gradle :app:assembleRelease --no-daemon
       
       - name: Verify release APK signature
         run: |
